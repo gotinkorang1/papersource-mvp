@@ -8,9 +8,10 @@ import {
   useMemo,
   useRef,
   useState,
+  Suspense,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { addToCartAction, addToQuoteAction, clearCartAction, clearQuoteAction } from "@/features/preview/actions";
 import { loadViewerState } from "@/features/viewer/actions";
 import { hasViewerCookies, type StorefrontEditArea } from "@/features/viewer/types";
@@ -103,6 +104,20 @@ function mergeQuoteLine(
   ];
 }
 
+/**
+ * Reloads the visitor whenever the URL changes, including query-only changes
+ * such as `/cart?notice=updated` after a quantity update: checkout, sign-in
+ * and sign-out change the basket or visitor on the server, and the shared
+ * layout does not re-render. Lives under Suspense because reading search
+ * parameters must not stop pages being pre-rendered.
+ */
+function ViewerSync({ refresh }: { refresh: () => () => void }) {
+  const pathname = usePathname();
+  const search = useSearchParams()?.toString() ?? "";
+  useEffect(() => refresh(), [pathname, search, refresh]);
+  return null;
+}
+
 export function DualPathPreviewProvider({
   children,
   persist = false,
@@ -137,11 +152,9 @@ export function DualPathPreviewProvider({
     setQuoteLines(nextQuoteLines);
   }, []);
 
-  // Reload on navigation too: checkout, sign-in and sign-out change the basket
-  // or the visitor on the server, and the shared layout does not re-render.
-  const pathname = usePathname();
-  useEffect(() => {
-    if (!loadViewer) return;
+  // Loads the visitor (basket, name, staff permissions). Returns a cancel
+  // function so a stale response never overwrites a newer one.
+  const refreshViewer = useCallback(() => {
     let cancelled = false;
     // Anonymous visitors (and crawlers) have nothing to load: skip the server
     // round trip so cached pages cost nothing to serve.
@@ -171,7 +184,7 @@ export function DualPathPreviewProvider({
     return () => {
       cancelled = true;
     };
-  }, [loadViewer, pathname, replaceLines]);
+  }, [replaceLines]);
 
   const setCartOpenExclusive = useCallback((open: boolean) => {
     setCartOpen(open);
@@ -323,6 +336,11 @@ export function DualPathPreviewProvider({
 
   return (
     <DualPathPreviewContext.Provider value={value}>
+      {loadViewer ? (
+        <Suspense fallback={null}>
+          <ViewerSync refresh={refreshViewer} />
+        </Suspense>
+      ) : null}
       <div className="flex min-h-full flex-1 flex-col" data-store-shell="">
         {children}
       </div>

@@ -30,7 +30,7 @@ const loadApprovedProductReviews = unstable_cache(async function loadApprovedPro
       .from(productReviews)
       .where(and(eq(productReviews.productId, productId), eq(productReviews.status, "approved"), eq(productReviews.verifiedPurchase, true)))
       .orderBy(desc(productReviews.createdAt));
-}, ["approved-product-reviews"], { revalidate: 300, tags: ["reviews"] });
+}, ["approved-product-reviews"], { revalidate: 3600, tags: ["reviews"] });
 
 export async function findDeliveredOrderForReview(profileId: string, productId: string) {
   const [eligible] = await getDb()
@@ -76,4 +76,4 @@ const loadFeaturedReviews = unstable_cache(async function loadFeaturedReviews(li
     .orderBy(desc(productReviews.createdAt))
     .limit(30);
   return rows.filter((row) => row.rating >= 4).slice(0, limit);
-}, ["featured-product-reviews"], { revalidate: 600, tags: ["reviews"] });
+}, ["featured-product-reviews"], { revalidate: 3600, tags: ["reviews"] });

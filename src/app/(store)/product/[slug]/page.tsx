@@ -23,10 +23,10 @@ import { getStoreSettings } from "@/features/settings/admin";
 import { StaffEditLink } from "@/components/navigation/staff-edit-link";
 import { productEnquiryMessage, whatsappChatLink } from "@/lib/whatsapp";
 
-// Served from the cache and refreshed at most every five minutes; the parts
+// Served from the cache and refreshed at most hourly (admin edits refresh them at once); the parts
 // that differ per visitor (basket, saved lists, staff edit link) load in the
 // browser. Pages are rendered on their first request rather than at build.
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return [];

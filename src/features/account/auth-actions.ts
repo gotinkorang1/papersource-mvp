@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createCustomerAuthService, type CustomerAuthResult } from "./auth-service";
 import { mergeGuestCommerce } from "./merge";
@@ -62,7 +61,6 @@ async function execute(operation: AuthOperation, input: unknown): Promise<Custom
 
   // redirect throws a framework control-flow exception; keep it outside catches.
   if (result.status === "signed_in") {
-    revalidatePath("/", "layout");
     redirect(result.next);
   }
   if (result.status === "error") return result;
@@ -108,6 +106,5 @@ export async function signOutCustomerAction(): Promise<void> {
   }
   if (!signedOut) redirect("/account?authError=sign-out");
   // Supabase clears its own cookies; ps_sid remains a guest-only capability.
-  revalidatePath("/", "layout");
   redirect("/login");
 }

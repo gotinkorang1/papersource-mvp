@@ -8,7 +8,7 @@ import { StaffEditLink } from "@/components/navigation/staff-edit-link";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> { const page = await getPublishedPage((await params).slug); return page ? pageMetadata({ title: page.title, description: page.description, path: `/pages/${page.slug}` }) : notFoundPageMetadata("Page not found"); }
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return [];

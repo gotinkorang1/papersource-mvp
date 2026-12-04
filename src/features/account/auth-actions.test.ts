@@ -46,7 +46,9 @@ describe("customer auth Server Actions", () => {
   it("merges only verified profile and server cookie and redirects outside catch", async () => {
     await expect(loginCustomerAction({}, form({ next: "/checkout", profileId: "forged", sessionId: "forged" }))).rejects.toThrow("REDIRECT:/checkout");
     expect(boundary.merge).toHaveBeenCalledExactlyOnceWith({ profileId, sessionId: guestId });
-    expect(boundary.revalidate).toHaveBeenCalledWith("/", "layout");
+    // Signing in must not purge every cached storefront page; the header
+    // reloads the visitor in the browser after the redirect.
+    expect(boundary.revalidate).not.toHaveBeenCalledWith("/", "layout");
   });
   it.each(["https://evil.test", "//evil.test", "%2f%2fevil.test", "/admin"])("rejects unsafe return destination %s", async (next) => {
     await expect(loginCustomerAction({}, form({ next }))).rejects.toThrow("REDIRECT:/account");
@@ -121,11 +123,11 @@ describe("customer auth Server Actions", () => {
     boundary.auth.updateUser.mockResolvedValue({ data: { user: { id: profileId } }, error: null });
     expect(await updateCustomerPasswordAction({}, form({ confirmPassword: "password!1234" }))).toMatchObject({ status: "success", message: expect.stringMatching(/updated/i) });
   });
-  it("signs out through Supabase, refreshes navigation and preserves the guest cookie", async () => {
+  it("signs out through Supabase without purging the page cache and preserves the guest cookie", async () => {
     await expect(signOutCustomerAction()).rejects.toThrow("REDIRECT:/login");
     expect(boundary.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "global" });
     expect(boundary.jar.get("ps_sid")).toBe(guestId);
-    expect(boundary.revalidate).toHaveBeenCalledWith("/", "layout");
+    expect(boundary.revalidate).not.toHaveBeenCalledWith("/", "layout");
   });
   it("does not falsely report successful signout on provider failure", async () => {
     boundary.auth.signOut.mockResolvedValue({ error: { message: "provider secret" } });

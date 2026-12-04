@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const viewerActions = vi.hoisted(() => ({ loadViewerState: vi.fn(), canReviewProductAction: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ usePathname: () => "/product/a4-paper" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/product/a4-paper", useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/features/preview/actions", () => ({
   addToCartAction: vi.fn(),
   addToQuoteAction: vi.fn(),

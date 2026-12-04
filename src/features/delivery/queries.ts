@@ -21,7 +21,7 @@ const loadActiveDeliveryZones = unstable_cache(async function loadActiveDelivery
     })
     .from(deliveryZones)
     .where(eq(deliveryZones.active, true));
-}, ["delivery-active-zones"], { revalidate: 300, tags: ["delivery"] });
+}, ["delivery-active-zones"], { revalidate: 3600, tags: ["delivery"] });
 
 export async function listActiveDeliveryZones() {
   if (!isDatabaseConfigured()) {
@@ -43,7 +43,7 @@ const loadDeliveryZoneByCode = unstable_cache(async function loadDeliveryZoneByC
     .where(and(eq(deliveryZones.code, code), eq(deliveryZones.active, true)))
     .limit(1);
   return zone ?? null;
-}, ["delivery-zone-by-code"], { revalidate: 300, tags: ["delivery"] });
+}, ["delivery-zone-by-code"], { revalidate: 3600, tags: ["delivery"] });
 
 export async function getDeliveryZoneByCode(code: string) {
   if (!isDatabaseConfigured()) {
