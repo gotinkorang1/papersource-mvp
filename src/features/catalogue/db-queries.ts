@@ -5,7 +5,7 @@ import { productImageAlt } from "@/features/catalogue/product-metadata";
 import { decorateProductPresentation } from "@/features/catalogue/presentation";
 import { listTrendingProductIds } from "@/features/catalogue/trending";
 import { pickFeaturedIds } from "@/features/catalogue/featured";
-import { buildSpecLine, buildSupplementalSpecLine, matchesCatalogueQuery } from "@/features/catalogue/search";
+import { buildSpecLine, buildSupplementalSpecLine, matchesCatalogueQuery, searchIndexTerms, type SearchIndexEntry } from "@/features/catalogue/search";
 import { storefrontDeliveryBadge } from "@/features/delivery/zones";
 import {
   sellableQuantity,
@@ -504,6 +504,22 @@ function haystacksForRow(
     ...aliases.map((alias) => alias.alias),
     ...attributes.map((attribute) => attribute.valueText),
   ];
+}
+
+/** Compact list of every active product for the browser-side search box. */
+export async function listSearchIndexFromDb(): Promise<SearchIndexEntry[]> {
+  const ctx = await loadActiveProducts();
+  const indexes = indexCatalogueContext(ctx);
+  return ctx.productRows.map((row) => {
+    const card = toCardFromRow(row, ctx, indexes);
+    return {
+      slug: card.slug,
+      name: card.name,
+      sku: card.sku,
+      specLine: card.specLine ?? "",
+      terms: searchIndexTerms(haystacksForRow(row, ctx, indexes)),
+    };
+  });
 }
 
 export async function listProductCardsFromDb(

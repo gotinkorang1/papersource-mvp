@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const products = await listProductCards({ query, maxResults: 7 });
     return NextResponse.json({
       suggestions: products.slice(0, 7).map(({ slug, name, sku, specLine }) => ({ slug, name, sku, specLine })),
-    }, { headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=120" } });
+    }, { headers: { "Cache-Control": "public, max-age=30, s-maxage=3600, stale-while-revalidate=86400" } });
   } catch {
     return NextResponse.json({ suggestions: [] }, { status: 200 });
   }

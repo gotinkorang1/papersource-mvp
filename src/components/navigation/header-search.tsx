@@ -3,6 +3,40 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
+import { searchCatalogueIndex, type SearchIndexEntry } from "@/features/catalogue/search";
+
+type Suggestion = { slug: string; name: string; sku: string; specLine: string };
+
+// One shared, cached copy of the catalogue index per page load (the desktop
+// and mobile search boxes share it). A failed load is retried next time.
+let searchIndexPromise: Promise<SearchIndexEntry[]> | null = null;
+function loadSearchIndex(): Promise<SearchIndexEntry[]> {
+  searchIndexPromise ??= fetch("/api/search/catalogue")
+    .then((response) => {
+      if (!response.ok) throw new Error("Search index unavailable");
+      return response.json() as Promise<{ products?: SearchIndexEntry[] }>;
+    })
+    .then((data) => data.products ?? [])
+    .catch((error) => {
+      searchIndexPromise = null;
+      throw error;
+    });
+  return searchIndexPromise;
+}
+
+async function serverSuggestions(value: string, signal: AbortSignal): Promise<Suggestion[]> {
+  const response = await fetch(`/api/search/suggestions?q=${encodeURIComponent(value)}`, { signal });
+  if (!response.ok) throw new Error("Suggestion request failed");
+  const data = await response.json() as { suggestions?: Suggestion[] };
+  return data.suggestions ?? [];
+}
+
+/** Matches in the browser from the cached index; falls back to the server. */
+async function findSuggestions(value: string, signal: AbortSignal): Promise<Suggestion[]> {
+  const index = await loadSearchIndex().catch(() => [] as SearchIndexEntry[]);
+  if (!index.length) return serverSuggestions(value, signal);
+  return searchCatalogueIndex(index, value).map(({ slug, name, sku, specLine }) => ({ slug, name, sku, specLine }));
+}
 
 export function HeaderSearch({
   className,
@@ -15,7 +49,7 @@ export function HeaderSearch({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(defaultQuery);
-  const [suggestions, setSuggestions] = useState<Array<{ slug: string; name: string; sku: string; specLine: string }>>([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -59,10 +93,9 @@ export function HeaderSearch({
       setLoading(true);
       setRequestError(false);
       try {
-        const response = await fetch(`/api/search/suggestions?q=${encodeURIComponent(value)}`, { signal: controller.signal });
-        if (!response.ok) throw new Error("Suggestion request failed");
-        const data = await response.json() as { suggestions?: typeof suggestions };
-        setSuggestions(data.suggestions ?? []); setActive(-1); setOpen(true);
+        const next = await findSuggestions(value, controller.signal);
+        if (controller.signal.aborted) return;
+        setSuggestions(next); setActive(-1); setOpen(true);
       } catch {
         if (!controller.signal.aborted && requestRef.current === controller) {
           setSuggestions([]);
@@ -108,7 +141,7 @@ export function HeaderSearch({
         type="search"
         value={query}
         onChange={(event) => { const next = event.target.value; const shortQuery = next.trim().length < 2; setQuery(next); setRequestError(false); if (shortQuery) { setLoading(false); setSuggestions([]); } setOpen(!shortQuery); }}
-        onFocus={() => { if (suggestions.length) setOpen(true); }}
+        onFocus={() => { void loadSearchIndex().catch(() => {}); if (suggestions.length) setOpen(true); }}
         onKeyDown={(event) => {
           if (!open || !suggestions.length) return;
           if (event.key === "ArrowDown") { event.preventDefault(); setActive((index) => (index + 1) % suggestions.length); }
