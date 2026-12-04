@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { StoreShell } from "@/components/navigation/store-shell";
 
-export const dynamic = "force-dynamic";
+// Marketing pages here are cached like the rest of the storefront; the quote
+// pages that read the visitor's session opt into dynamic rendering themselves.
+export const revalidate = 300;
 
 export default function CorporateLayout({ children }: { children: ReactNode }) {
   return <StoreShell>{children}</StoreShell>;

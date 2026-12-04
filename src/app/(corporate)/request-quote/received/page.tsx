@@ -7,6 +7,9 @@ import { quoteAccessTokens, quotes } from "@/lib/db/schema";
 import { readCommerceIdentity } from "@/lib/customer/commerce";
 import { documentOwner } from "@/lib/customer/commerce-identity";
 
+// Reads the visitor's basket session, so it is rendered for each request.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "RFQ received",
   robots: { index: false, follow: false },

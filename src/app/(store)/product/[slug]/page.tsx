@@ -9,22 +9,28 @@ import { StockBadge } from "@/components/commerce/stock-badge";
 import { OfficeBundleCard } from "@/components/products/office-bundle-card";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { ProductPurchase } from "@/components/products/product-purchase";
-import { breadcrumbJsonLd, findDeliveredOrderForReview, getProductBySlug, listApprovedProductReviews, listProductCards, productJsonLd } from "@/features/catalogue";
+import { breadcrumbJsonLd, getProductBySlug, listApprovedProductReviews, listProductCards, productJsonLd } from "@/features/catalogue";
 import { absoluteUrl, notFoundPageMetadata, pageMetadata, productSeoTitle, SITE_URL } from "@/lib/seo";
 import { ProductEngagement } from "@/components/products/product-engagement";
 import { CopySkuButton } from "@/components/products/copy-sku-button";
-import { canAccessAdmin } from "@/lib/staff/rbac";
-import { readStaffActor } from "@/lib/staff/require";
 import { ProductGridList } from "@/components/products/product-grid-list";
 import { visibleBulkTiers } from "@/features/catalogue/pricing";
 import { bookMetadata, productSeoDescription, productSeoKeywords } from "@/features/catalogue/product-metadata";
-import { listSavedLists } from "@/features/saved-lists/repository";
-import { readCustomerActor } from "@/lib/customer/require";
 import { ProductViewTracker } from "@/components/products/product-view-tracker";
 import { Breadcrumbs } from "@/components/navigation/breadcrumbs";
 import { RecentlyViewed } from "@/components/products/recently-viewed";
 import { getStoreSettings } from "@/features/settings/admin";
+import { StaffEditLink } from "@/components/navigation/staff-edit-link";
 import { productEnquiryMessage, whatsappChatLink } from "@/lib/whatsapp";
+
+// Served from the cache and refreshed at most every five minutes; the parts
+// that differ per visitor (basket, saved lists, staff edit link) load in the
+// browser. Pages are rendered on their first request rather than at build.
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -64,25 +70,14 @@ export default async function ProductPage({ params }: PageProps) {
   }
 
   const origin = SITE_URL;
-  const [staff, customer, settings] = await Promise.all([
-    readStaffActor(),
-    readCustomerActor(),
-    getStoreSettings().catch(() => null),
-  ]);
-  const canEdit = staff ? canAccessAdmin(staff.role, "products", "write") : false;
+  const settings = await getStoreSettings().catch(() => null);
   const enquiryLink = whatsappChatLink(
     settings?.whatsappBusinessNumber,
     productEnquiryMessage({ name: product.name, sku: product.sku, url: absoluteUrl(`/product/${product.slug}`) }),
   );
-  // Saved lists are an optional account enhancement. A missing/unapplied
-  // migration or transient database error must never take down a product page.
-  const savedLists = customer
-    ? await listSavedLists(customer).catch(() => [])
-    : [];
-  const [reviews, relatedProducts, reviewOrderId] = await Promise.all([
+  const [reviews, relatedProducts] = await Promise.all([
     listApprovedProductReviews(product.id),
     listProductCards({ categorySlug: product.categorySlug, excludeProductId: product.id, maxResults: 5 }),
-    customer ? findDeliveredOrderForReview(customer.profileId, product.id) : Promise.resolve(null),
   ]);
   const related = relatedProducts.slice(0, 4);
   const bulkTiers = visibleBulkTiers(product.tiers, product.unitPricePesewas);
@@ -97,7 +92,7 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <main className="paper-product-page mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-16 lg:px-8">
-      <ProductViewTracker productId={product.id} sku={product.sku} productName={product.name} pricePesewas={product.unitPricePesewas} enabled={!canEdit} />
+      <ProductViewTracker productId={product.id} sku={product.sku} productName={product.name} pricePesewas={product.unitPricePesewas} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -122,7 +117,7 @@ export default async function ProductPage({ params }: PageProps) {
           </p>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1 className="mt-2 font-heading text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">{product.name}</h1>
-            {canEdit ? <Link href={`/admin/products/${product.id}`} className="mt-2 inline-flex min-h-9 items-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Edit product</Link> : null}
+            <StaffEditLink area="products" href={`/admin/products/${product.id}`} className="mt-2 inline-flex min-h-9 items-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Edit product</StaffEditLink>
           </div>
           {product.specLine ? <p className="mt-2 text-slate">{product.specLine}</p> : null}
           {supplementalMetadata.length ? <p className="mt-2 text-sm text-slate">{supplementalMetadata.join(" · ")}</p> : null}
@@ -139,7 +134,7 @@ export default async function ProductPage({ params }: PageProps) {
             <DeliveryBadge zone={product.deliveryBadge} />
           </div>
           <div className="mt-8">
-            <ProductPurchase product={product} savedLists={savedLists.map((list) => ({ id: list.id, name: list.name }))} />
+            <ProductPurchase product={product} />
             <a href={enquiryLink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#128c7e]/40 bg-[#128c7e]/5 px-4 py-2.5 text-sm font-semibold text-[#0b6b5f] transition hover:bg-[#128c7e]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink dark:text-[#5fd3c4]">
               <MessageCircle className="size-4" aria-hidden /> Ask about this product on WhatsApp
               <span className="sr-only">(opens WhatsApp)</span>
@@ -176,10 +171,10 @@ export default async function ProductPage({ params }: PageProps) {
       </div>
       {related.length ? <section className="mt-16 border-t border-border pt-10" aria-labelledby="related-products-heading">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-medium uppercase tracking-[0.16em] text-slate">Keep exploring</p><h2 id="related-products-heading" className="mt-2 text-2xl text-ink">More from {product.categoryName}</h2></div><Link href={`/shop/${product.divisionSlug}`} className="text-sm font-semibold text-ink underline underline-offset-4">View all</Link></div>
-        <div className="mt-6"><ProductGridList products={related} canEdit={canEdit} /></div>
+        <div className="mt-6"><ProductGridList products={related} /></div>
       </section> : null}
       <RecentlyViewed className="mt-14 border-t border-border pt-8" record={{ slug: product.slug, name: product.name, specLine: product.specLine || undefined, imageSrc: product.imageSrc, imageAlt: product.imageAlt || undefined }} />
-      <ProductEngagement productId={product.id} productName={product.name} reviews={reviews} canReview={Boolean(reviewOrderId)} nextPath={`/product/${product.slug}`} />
+      <ProductEngagement productId={product.id} productName={product.name} reviews={reviews} nextPath={`/product/${product.slug}`} />
     </main>
   );
 }

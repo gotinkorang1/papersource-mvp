@@ -4,12 +4,16 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { addToCartAction, addToQuoteAction, clearCartAction, clearQuoteAction } from "@/features/preview/actions";
+import { loadViewerState } from "@/features/viewer/actions";
+import { hasViewerCookies, type StorefrontEditArea } from "@/features/viewer/types";
 import type {
   CartLinePreview,
   ProductCardModel,
@@ -17,7 +21,17 @@ import type {
 } from "@/types/catalogue";
 import { pesewasToGhs, trackEcommerceEvent, trackEvent } from "@/lib/analytics";
 
+/** Who is browsing. `null` until known (pages are served from the static cache). */
+export type ViewerInfo = {
+  customer: { fullName: string } | null;
+  staffEditAreas: StorefrontEditArea[];
+  savedLists: { id: string; name: string }[];
+};
+
+const ANONYMOUS_VIEWER: ViewerInfo = { customer: null, staffEditAreas: [], savedLists: [] };
+
 type DualPathPreview = {
+  viewer: ViewerInfo | null;
   cartLines: CartLinePreview[];
   quoteLines: QuoteLinePreview[];
   cartOpen: boolean;
@@ -95,9 +109,12 @@ export function DualPathPreviewProvider({
   initialCartLines = [],
   initialQuoteLines = [],
   initialSyncError = null,
+  loadViewer = false,
 }: {
   children: ReactNode;
   persist?: boolean;
+  /** Load the basket, sign-in name and staff permissions after the page loads. */
+  loadViewer?: boolean;
   initialCartLines?: CartLinePreview[];
   initialQuoteLines?: QuoteLinePreview[];
   initialSyncError?: string | null;
@@ -110,6 +127,7 @@ export function DualPathPreviewProvider({
   const cartLinesRef = useRef(initialCartLines);
   const quoteLinesRef = useRef(initialQuoteLines);
   const syncRequestRef = useRef(0);
+  const [viewer, setViewer] = useState<ViewerInfo | null>(loadViewer ? null : ANONYMOUS_VIEWER);
   const clearSyncError = useCallback(() => setSyncError(null), []);
 
   const replaceLines = useCallback((nextCartLines: CartLinePreview[], nextQuoteLines: QuoteLinePreview[]) => {
@@ -118,6 +136,42 @@ export function DualPathPreviewProvider({
     setCartLines(nextCartLines);
     setQuoteLines(nextQuoteLines);
   }, []);
+
+  // Reload on navigation too: checkout, sign-in and sign-out change the basket
+  // or the visitor on the server, and the shared layout does not re-render.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!loadViewer) return;
+    let cancelled = false;
+    // Anonymous visitors (and crawlers) have nothing to load: skip the server
+    // round trip so cached pages cost nothing to serve.
+    if (!hasViewerCookies(document.cookie)) {
+      void Promise.resolve().then(() => {
+        if (!cancelled) setViewer(ANONYMOUS_VIEWER);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    const startedAt = syncRequestRef.current;
+    void loadViewerState()
+      .then((state) => {
+        if (cancelled) return;
+        setViewer({ customer: state.customer, staffEditAreas: state.staffEditAreas, savedLists: state.savedLists });
+        // A basket change made while this was loading is newer: keep it.
+        if (startedAt === syncRequestRef.current) {
+          replaceLines(state.cartLines, state.quoteLines);
+          if (state.syncError) setSyncError(state.syncError);
+        }
+      })
+      .catch((error) => {
+        console.error("Could not load the visitor's basket", error);
+        if (!cancelled) setViewer(ANONYMOUS_VIEWER);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadViewer, pathname, replaceLines]);
 
   const setCartOpenExclusive = useCallback((open: boolean) => {
     setCartOpen(open);
@@ -236,6 +290,7 @@ export function DualPathPreviewProvider({
 
   const value = useMemo(
     () => ({
+      viewer,
       cartLines,
       quoteLines,
       cartOpen,
@@ -250,6 +305,7 @@ export function DualPathPreviewProvider({
       clearQuote,
     }),
     [
+      viewer,
       addToCart,
       addToQuote,
       clearCart,
@@ -286,4 +342,17 @@ export function useDualPathPreview() {
   }
 
   return value;
+}
+
+/**
+ * The current visitor, or `null` while it is still loading (or outside the
+ * storefront). Use for anything that differs per visitor on a cached page.
+ */
+export function useViewer(): ViewerInfo | null {
+  return useOptionalDualPathPreview()?.viewer ?? null;
+}
+
+/** Whether the signed-in staff member may edit this storefront area. */
+export function useCanEdit(area: StorefrontEditArea): boolean {
+  return useViewer()?.staffEditAreas.includes(area) ?? false;
 }
