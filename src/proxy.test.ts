@@ -48,12 +48,13 @@ it("leaves valueless flags on other pages alone", async () => {
   expect(response.headers.get("location")).toBeNull();
 });
 
-it("makes a new guest ID available to the current request and browser", async () => {
+it("does not set any cookie for anonymous browsing, so pages stay cacheable", async () => {
+  state.configured = true;
   const request = new NextRequest("http://localhost:3000/shop");
   const response = await proxy(request);
-  expect(response.cookies.get("ps_sid")?.value).toMatch(/^[0-9a-f-]{36}$/);
-  expect(request.cookies.get("ps_sid")?.value).toBe(response.cookies.get("ps_sid")?.value);
-  expect(response.headers.get("x-middleware-request-cookie")).toContain("ps_sid=");
+  expect(response.cookies.getAll()).toEqual([]);
+  expect(response.headers.get("set-cookie")).toBeNull();
+  expect(request.cookies.get("ps_sid")).toBeUndefined();
 });
 it("preserves a valid guest ID", async () => {
   const request = new NextRequest("http://localhost:3000/cart", { headers: { cookie: `ps_sid=${sessionId}` } });
@@ -75,7 +76,7 @@ it("forwards Auth refresh cookies and cache headers without losing guest identit
     expect(response.headers.get("x-middleware-request-cookie")).toContain(`new-${suffix}`);
   }
   expect(response.cookies.get("sb-test-auth-token.1")?.secure).toBe(true);
-  expect(response.cookies.get("ps_sid")?.value).toBe(request.cookies.get("ps_sid")?.value);
+  expect(response.cookies.get("ps_sid")).toBeUndefined();
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(response.headers.get("pragma")).toBe("no-cache");
   expect(response.headers.get("expires")).toBe("0");
@@ -86,7 +87,6 @@ it("keeps the request available when Auth refresh is temporarily unavailable", a
   const request = new NextRequest("http://localhost:3000/account", { headers: { cookie: "sb-test-auth-token.0=existing-token" } });
   const response = await proxy(request);
   expect(response.status).toBe(200);
-  expect(response.cookies.get("ps_sid")?.value).toMatch(/^[0-9a-f-]{36}$/);
 });
 it("skips the Auth refresh request for anonymous visitors", async () => {
   state.configured = true;

@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/features/preview/dual-path-preview", () => ({
   useDualPathPreview: () => ({ addToCart: vi.fn(), addToQuote: vi.fn() }),
   useOptionalDualPathPreview: () => ({ addToCart: vi.fn(), addToQuote: vi.fn() }),
+  useCanEdit: () => false,
 }));
 import { CatalogueViewModeControl } from "./catalogue-view-mode";
 import { ProductGridList } from "./product-grid-list";

@@ -16,3 +16,8 @@ export function guestSessionCookieOptions() {
     maxAge: 60 * 60 * 24 * 30,
   };
 }
+
+/** Same lifetime as the guest session, but readable by page scripts (it holds no secret). */
+export function basketMarkerCookieOptions() {
+  return { ...guestSessionCookieOptions(), httpOnly: false };
+}

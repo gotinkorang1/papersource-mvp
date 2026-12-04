@@ -10,6 +10,9 @@ import { readCommerceIdentity } from "@/lib/customer/commerce";
 import { pageMetadata } from "@/lib/seo";
 import { paperButton } from "@/components/commerce/paper-button";
 
+// Reads the visitor's basket session, so it is rendered for each request.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { ...pageMetadata({ title: "Request a stationery quote", description: "Send PaperSource Ghana your product list, quantities and delivery requirements for a tailored quotation.", path: "/request-quote" }), robots: { index: false, follow: true } };
 
 export default async function RequestQuotePage() {

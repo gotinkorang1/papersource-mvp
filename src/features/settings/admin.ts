@@ -87,7 +87,7 @@ const loadStoreSettings = unstable_cache(async function loadStoreSettings() {
     if (code === "42P01") return DEFAULT_STORE_SETTINGS;
     throw error;
   }
-}, ["store-settings"], { revalidate: 60, tags: ["settings"] });
+}, ["store-settings"], { revalidate: 600, tags: ["settings"] });
 
 export async function saveStoreSettings(input: StoreSettingsForm & { role: StaffRole; actorId: string }) {
   if (!canAccessAdmin(input.role, "settings", "write")) {

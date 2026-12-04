@@ -10,6 +10,7 @@ import {
   listIndexableDivisionCategoriesFromDb,
   listFeaturedProductCardsFromDb,
   listProductCardsFromDb,
+  listSearchIndexFromDb,
 } from "./db-queries";
 import {
   getBrandBySlugFromSeed,
@@ -22,6 +23,7 @@ import {
   listIndexableDivisionCategoriesFromSeed,
   listFeaturedProductCardsFromSeed,
   listProductCardsFromSeed,
+  listSearchIndexFromSeed,
 } from "./seed-queries";
 import type {
   CatalogueBrandView,
@@ -143,4 +145,9 @@ export async function getProductBySlug(
 
 export async function listFeaturedProductCards(): Promise<ProductCardModel[]> {
   return listFeaturedProductCardsRequestCached();
+}
+
+/** Every active product, slimmed down for the browser-side search box. */
+export async function listSearchIndex() {
+  return isDatabaseConfigured() ? listSearchIndexFromDb() : listSearchIndexFromSeed();
 }

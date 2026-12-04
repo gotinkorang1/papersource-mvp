@@ -5,11 +5,13 @@ import { SubmitProgressButton } from "@/components/admin/submit-progress-button"
 import { paperButton } from "@/components/commerce/paper-button";
 import { QuantitySelector } from "@/components/commerce/quantity-selector";
 import { QuoteButton } from "@/components/commerce/quote-button";
-import { useDualPathPreview } from "@/features/preview/dual-path-preview";
+import { useDualPathPreview, useViewer } from "@/features/preview/dual-path-preview";
 import type { ProductCardModel } from "@/types/catalogue";
 
-export function ProductPurchase({ product, savedLists = [] }: { product: ProductCardModel; savedLists?: { id: string; name: string }[] }) {
+export function ProductPurchase({ product, savedLists: savedListsOverride }: { product: ProductCardModel; savedLists?: { id: string; name: string }[] }) {
   const { addToCart, addToQuote } = useDualPathPreview();
+  const viewerSavedLists = useViewer()?.savedLists;
+  const savedLists = savedListsOverride ?? viewerSavedLists ?? [];
   const [quantity, setQuantity] = useState(1);
   const [addedTo, setAddedTo] = useState<"cart" | "quote" | null>(null);
   const out = product.stock === "out";
