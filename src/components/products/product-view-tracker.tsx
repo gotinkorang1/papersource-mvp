@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
+import { useOptionalDualPathPreview } from "@/features/preview/dual-path-preview";
 import { ensureViewFingerprint } from "@/features/catalogue/view-tracking";
 import { pesewasToGhs, trackEcommerceEvent } from "@/lib/analytics";
 
-export function ProductViewTracker({ productId, sku, productName, pricePesewas, enabled = true }: { productId: string; sku?: string; productName?: string; pricePesewas?: number; enabled?: boolean }) {
+export function ProductViewTracker({ productId, sku, productName, pricePesewas, enabled: enabledOverride }: { productId: string; sku?: string; productName?: string; pricePesewas?: number; enabled?: boolean }) {
+  // Staff browsing the shop should not inflate trending counts. Wait until the
+  // visitor is known (pages are cached, so this resolves in the browser).
+  const preview = useOptionalDualPathPreview();
+  const viewer = preview ? preview.viewer : { staffEditAreas: [] as string[] };
+  const viewerKnown = viewer !== null;
+  const isEditor = viewer?.staffEditAreas.includes("products") ?? false;
+  const enabled = enabledOverride ?? (viewerKnown && !isEditor);
   useEffect(() => {
     if (!enabled) return;
     if (sku && productName && typeof pricePesewas === "number") {

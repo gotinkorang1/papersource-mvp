@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { applyQuickOrderLines } from "@/features/quotations/apply-quick-order";
 import { parseQuickOrderForm } from "@/features/quotations/quick-order";
 import {
+  basketMarkerCookieOptions,
   GUEST_SESSION_COOKIE,
   guestSessionCookieOptions,
 } from "@/lib/session/constants";
+import { BASKET_MARKER_COOKIE } from "@/features/viewer/types";
 import { readCustomerActor } from "@/lib/customer/require";
 import { readGuestSessionId } from "@/lib/session/guest";
 import { captureServerException } from "@/lib/observability/sentry";
@@ -13,6 +15,7 @@ function withSessionCookie(response: NextResponse, sessionId: string, created: b
   if (created) {
     response.cookies.set(GUEST_SESSION_COOKIE, sessionId, guestSessionCookieOptions());
   }
+  response.cookies.set(BASKET_MARKER_COOKIE, "1", basketMarkerCookieOptions());
   return response;
 }
 

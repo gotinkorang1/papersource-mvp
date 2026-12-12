@@ -14,6 +14,9 @@ import { formatGhs } from "@/lib/money";
 import { isDatabaseConfigured } from "@/lib/db/client";
 import { readCommerceIdentity } from "@/lib/customer/commerce";
 
+// Reads the visitor's basket session, so it is rendered for each request.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Quote list",
   robots: { index: false, follow: true },

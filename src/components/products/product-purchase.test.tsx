@@ -4,6 +4,7 @@ import { ProductPurchase } from "@/components/products/product-purchase";
 
 vi.mock("@/features/preview/dual-path-preview", () => ({
   useDualPathPreview: () => ({ addToCart: vi.fn(), addToQuote: vi.fn() }),
+  useViewer: () => null,
 }));
 
 const product = {

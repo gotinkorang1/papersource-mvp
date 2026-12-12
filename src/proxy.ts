@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { refreshSupabaseSession } from "@/lib/supabase/proxy";
-import {
-  GUEST_SESSION_COOKIE,
-  guestSessionCookieOptions,
-  isGuestSessionId,
-} from "@/lib/session/constants";
 
 function isBareFlagHomepageRequest(request: NextRequest) {
   if (request.nextUrl.pathname !== "/" || !["GET", "HEAD"].includes(request.method)) return false;
@@ -48,20 +43,11 @@ export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/quick-order/add") {
     return NextResponse.next();
   }
-  const current = request.cookies.get(GUEST_SESSION_COOKIE)?.value;
 
-  const newSession = !isGuestSessionId(current) ? crypto.randomUUID() : null;
-  if (newSession) request.cookies.set(GUEST_SESSION_COOKIE, newSession);
-  const response = await refreshSupabaseSession(request);
-  if (newSession) {
-    response.cookies.set({
-      name: GUEST_SESSION_COOKIE,
-      value: newSession,
-      ...guestSessionCookieOptions(),
-    });
-  }
-
-  return response;
+  // The guest basket cookie is created lazily by the actions that change a
+  // basket. Setting it here, on every first visit, made every response
+  // uncacheable at the CDN (and every crawler hit a fresh server render).
+  return refreshSupabaseSession(request);
 }
 
 export const config = {

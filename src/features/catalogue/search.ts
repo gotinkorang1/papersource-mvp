@@ -63,3 +63,35 @@ export function uniqueCatalogueProducts<
     return true;
   });
 }
+
+/** One product in the browser-side search index (header autocomplete). */
+export type SearchIndexEntry = {
+  slug: string;
+  name: string;
+  sku: string;
+  specLine: string;
+  /** Lower-cased name, SKU, barcode, brand, categories, aliases and attributes. */
+  terms: string;
+};
+
+export function searchIndexTerms(haystacks: string[]): string {
+  return haystacks.filter(Boolean).join("\n").toLowerCase();
+}
+
+/**
+ * Same matching rule as the server-side catalogue search (case-insensitive
+ * substring across the product's searchable fields), run in the browser so
+ * typing in the search box needs no server request.
+ */
+export function searchCatalogueIndex(index: SearchIndexEntry[], query: string, limit = 7): SearchIndexEntry[] {
+  const needle = query.trim().toLowerCase();
+  if (needle.length < 2) return [];
+  const results: SearchIndexEntry[] = [];
+  for (const entry of index) {
+    if (entry.terms.includes(needle)) {
+      results.push(entry);
+      if (results.length >= limit) break;
+    }
+  }
+  return results;
+}

@@ -16,8 +16,6 @@ import {
 } from "@/features/catalogue";
 import { SEO_GUIDES } from "@/features/content/seo-guides";
 import { listFeaturedReviews } from "@/features/reviews/repository";
-import { canAccessAdmin } from "@/lib/staff/rbac";
-import { readStaffActor } from "@/lib/staff/require";
 import { categoryImagesFor } from "@/features/catalogue/category-images";
 import { absoluteUrl, pageMetadata, webPageJsonLd } from "@/lib/seo";
 import { ArrowRight, BadgeCheck, Check, ClipboardList, Layers3, PackageCheck, Search, ShieldCheck, Store, Truck } from "lucide-react";
@@ -35,14 +33,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function HomePage() {
-  const [categories, featured, reviews, staff] = await Promise.all([
+  const [categories, featured, reviews] = await Promise.all([
     listDivisionCategories(),
     listFeaturedProductCards(),
     listFeaturedReviews(3),
-    readStaffActor(),
   ]);
   const categoryImages = categoryImagesFor(categories);
-  const canEdit = staff ? canAccessAdmin(staff.role, "products", "write") : false;
   return (
     <main className="overflow-hidden">
       <script
@@ -199,7 +195,7 @@ export default async function HomePage() {
             Add to Cart and Add to Quote stay independent.
           </p>
           <div className="mt-8">
-            <ProductGridList products={featured} canEdit={canEdit} />
+            <ProductGridList products={featured} />
           </div>
           <Link href="/shop" className="mt-6 inline-flex items-center gap-1 rounded-full border border-border px-4 py-2 text-sm font-semibold text-ink transition hover:border-paper-green hover:text-paper-green sm:hidden">View full catalogue <ArrowRight className="size-4" aria-hidden /></Link>
           <RecentlyViewed className="mt-12" />

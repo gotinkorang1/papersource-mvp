@@ -5,7 +5,7 @@ import { productImageAlt } from "@/features/catalogue/product-metadata";
 import { decorateProductPresentation } from "@/features/catalogue/presentation";
 import { listTrendingProductIds } from "@/features/catalogue/trending";
 import { pickFeaturedIds } from "@/features/catalogue/featured";
-import { buildSpecLine, buildSupplementalSpecLine, matchesCatalogueQuery } from "@/features/catalogue/search";
+import { buildSpecLine, buildSupplementalSpecLine, matchesCatalogueQuery, searchIndexTerms, type SearchIndexEntry } from "@/features/catalogue/search";
 import { storefrontDeliveryBadge } from "@/features/delivery/zones";
 import {
   sellableQuantity,
@@ -101,7 +101,7 @@ const loadCatalogueContext = unstable_cache(async function loadCatalogueContext(
     brandRows,
     deliveryBadge: storefrontDeliveryBadge(zoneRows),
   };
-}, ["catalogue-context"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-context"], { revalidate: 3600, tags: ["catalogue"] });
 
 export async function listDivisionCategoriesFromDb(): Promise<CatalogueCategoryView[]> {
   const { categoryRows } = await loadCatalogueContext();
@@ -168,7 +168,7 @@ const loadIndexableDivisionCategories = unstable_cache(async function loadIndexa
       position: category.position,
       imagePublicId: category.imagePublicId,
     }));
-}, ["catalogue-indexable-divisions"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-indexable-divisions"], { revalidate: 3600, tags: ["catalogue"] });
 
 export async function listIndexableDivisionCategoriesFromDb(): Promise<CatalogueCategoryView[]> {
   return loadIndexableDivisionCategories();
@@ -201,7 +201,7 @@ const loadCategoryBySlug = unstable_cache(async function loadCategoryBySlug(slug
     position: category.position,
     imagePublicId: category.imagePublicId,
   };
-}, ["catalogue-category-by-slug"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-category-by-slug"], { revalidate: 3600, tags: ["catalogue"] });
 
 export async function getCategoryBySlugFromDb(
   slug: string,
@@ -233,7 +233,7 @@ const loadBrandBySlug = unstable_cache(async function loadBrandBySlug(slug: stri
   }
 
   return { id: brand.id, name: brand.name, slug: brand.slug };
-}, ["catalogue-brand-by-slug"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-brand-by-slug"], { revalidate: 3600, tags: ["catalogue"] });
 
 export async function getBrandBySlugFromDb(
   slug: string,
@@ -306,7 +306,7 @@ const loadActiveProducts = unstable_cache(async function loadActiveProducts() {
     tierRows,
     imageRows,
   };
-}, ["catalogue-active-products"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-active-products"], { revalidate: 3600, tags: ["catalogue"] });
 
 type ActiveProductsContext = Awaited<ReturnType<typeof loadActiveProducts>>;
 type CatalogueIndexes = {
@@ -387,7 +387,7 @@ const loadProductDetailContext = unstable_cache(async function loadProductDetail
   ]);
 
   return { categoryRows, brandRows, deliveryBadge, productRows: [row], attributeRows, aliasRows, tierRows, imageRows };
-}, ["catalogue-product-detail"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-product-detail"], { revalidate: 3600, tags: ["catalogue"] });
 
 const loadBrandDirectory = unstable_cache(async function loadBrandDirectory() {
   const db = getDb();
@@ -421,7 +421,7 @@ const loadBrandDirectory = unstable_cache(async function loadBrandDirectory() {
     directory.set(row.brandId, entry);
   }
   return [...directory.values()];
-}, ["catalogue-brand-directory"], { revalidate: 300, tags: ["catalogue"] });
+}, ["catalogue-brand-directory"], { revalidate: 3600, tags: ["catalogue"] });
 
 export async function listBrandDirectoryFromDb() {
   return loadBrandDirectory();
@@ -504,6 +504,22 @@ function haystacksForRow(
     ...aliases.map((alias) => alias.alias),
     ...attributes.map((attribute) => attribute.valueText),
   ];
+}
+
+/** Compact list of every active product for the browser-side search box. */
+export async function listSearchIndexFromDb(): Promise<SearchIndexEntry[]> {
+  const ctx = await loadActiveProducts();
+  const indexes = indexCatalogueContext(ctx);
+  return ctx.productRows.map((row) => {
+    const card = toCardFromRow(row, ctx, indexes);
+    return {
+      slug: card.slug,
+      name: card.name,
+      sku: card.sku,
+      specLine: card.specLine ?? "",
+      terms: searchIndexTerms(haystacksForRow(row, ctx, indexes)),
+    };
+  });
 }
 
 export async function listProductCardsFromDb(

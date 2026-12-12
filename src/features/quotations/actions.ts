@@ -29,7 +29,6 @@ export async function updateQuoteQuantityAction(formData: FormData) {
     captureServerException(error, { operation: "update_quote_quantity", dependency: "database" });
     redirect("/quote?warning=We could not update that item. Please try again.");
   }
-  revalidatePath("/", "layout");
   revalidatePath("/quote");
   revalidatePath("/request-quote");
   redirect(`/quote?notice=${parsed.data.quantity === 0 ? "removed" : "updated"}`);
@@ -46,7 +45,6 @@ export async function removeQuoteLineAction(formData: FormData) {
     captureServerException(error, { operation: "remove_quote_line", dependency: "database" });
     redirect("/quote?warning=We could not remove that item. Please try again.");
   }
-  revalidatePath("/", "layout");
   revalidatePath("/quote");
   revalidatePath("/request-quote");
   redirect("/quote?notice=removed");
@@ -87,9 +85,7 @@ export async function submitRfqAction(
   if (attachmentError) {
     received.set("attachments", "failed");
   }
-  // The persistent store shell may survive the redirect; refresh its server
-  // snapshot so the submitted draft disappears from the client-side count.
-  revalidatePath("/", "layout");
+  // The store shell reloads the basket in the browser after this redirect.
   revalidatePath("/request-quote");
   redirect(`/request-quote/received?${received.toString()}`);
 }

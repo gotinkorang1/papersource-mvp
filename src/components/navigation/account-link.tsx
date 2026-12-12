@@ -1,21 +1,17 @@
-import Link from "next/link";
-import { readCustomerActor } from "@/lib/customer/require";
-import { isDatabaseConfigured } from "@/lib/db/client";
+"use client";
 
-export async function AccountLink() {
-  const accountLinkClass = "hidden min-h-11 items-center rounded-md px-2 text-sm text-graphite hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink lg:inline-flex";
-  if (!isDatabaseConfigured()) {
-    return (
-      <Link href="/login" className={accountLinkClass}>
-        Sign in
-      </Link>
-    );
-  }
-  const actor = await readCustomerActor();
-  if (actor) {
+import Link from "next/link";
+import { useViewer } from "@/features/preview/dual-path-preview";
+
+const accountLinkClass = "hidden min-h-11 items-center rounded-md px-2 text-sm text-graphite hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink lg:inline-flex";
+
+/** "Sign in", or the signed-in customer's name once the visitor has loaded. */
+export function AccountLink() {
+  const customer = useViewer()?.customer;
+  if (customer) {
     return (
       <Link href="/account" className={accountLinkClass}>
-        {actor.fullName}
+        {customer.fullName}
       </Link>
     );
   }

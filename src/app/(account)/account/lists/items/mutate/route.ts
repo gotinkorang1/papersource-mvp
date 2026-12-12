@@ -69,7 +69,6 @@ export async function POST(request: Request) {
 
   revalidatePath("/account/lists");
   revalidatePath(`/account/lists/${listId}`);
-  revalidatePath("/", "layout");
   revalidatePath("/cart");
   revalidatePath("/quote");
   if (destination) redirect(destination);

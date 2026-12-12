@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useViewer } from "@/features/preview/dual-path-preview";
+import { canReviewProductAction } from "@/features/viewer/actions";
 import Link from "next/link";
 import { submitReviewAction, type ReviewActionState } from "@/features/reviews/actions";
 import type { ProductReview } from "@/features/reviews/repository";
@@ -9,7 +11,20 @@ function Stars({ value, label }: { value: number; label?: string }) {
   return <span role="img" aria-label={label ?? `${value} out of 5 stars`} className="inline-flex gap-0.5 text-amber-500">{[1, 2, 3, 4, 5].map((star) => <span key={star} aria-hidden>{star <= value ? "★" : "☆"}</span>)}</span>;
 }
 
-export function ProductEngagement({ productId, productName, reviews, canReview = false, nextPath = "/" }: { productId: string; productName: string; reviews: ProductReview[]; canReview?: boolean; nextPath?: string }) {
+export function ProductEngagement({ productId, productName, reviews, canReview: canReviewOverride, nextPath = "/" }: { productId: string; productName: string; reviews: ProductReview[]; canReview?: boolean; nextPath?: string }) {
+  const signedIn = Boolean(useViewer()?.customer);
+  const [eligibility, setEligibility] = useState<{ productId: string; eligible: boolean } | null>(null);
+  useEffect(() => {
+    if (canReviewOverride !== undefined || !signedIn) return;
+    let cancelled = false;
+    void canReviewProductAction(productId).then((eligible) => {
+      if (!cancelled) setEligibility({ productId, eligible });
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [canReviewOverride, productId, signedIn]);
+  const canReview = canReviewOverride ?? (signedIn && eligibility?.productId === productId && eligibility.eligible);
   const [shared, setShared] = useState(false);
   const [shareError, setShareError] = useState(false);
   const [state, formAction, pending] = useActionState<ReviewActionState, FormData>(submitReviewAction, {});

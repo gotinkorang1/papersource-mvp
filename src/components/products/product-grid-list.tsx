@@ -4,7 +4,7 @@ import { ProductCard } from "@/components/products/product-card";
 import { ProductGrid } from "@/components/products/product-grid";
 import { CatalogueViewModeControl, type CatalogueViewMode } from "@/components/products/catalogue-view-mode";
 import { ProductListItem } from "@/components/products/product-list-item";
-import { useDualPathPreview } from "@/features/preview/dual-path-preview";
+import { useCanEdit, useDualPathPreview } from "@/features/preview/dual-path-preview";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { ProductCardModel } from "@/types/catalogue";
@@ -15,7 +15,7 @@ const VIEW_MODE_STORAGE_KEY = "papersource.catalogue.view-mode";
 
 export function ProductGridList({
   products,
-  canEdit = false,
+  canEdit: canEditOverride,
   viewMode: controlledViewMode,
   onViewModeChange,
   showViewModeControl = true,
@@ -27,6 +27,8 @@ export function ProductGridList({
   showViewModeControl?: boolean;
 }) {
   const { addToCart, addToQuote } = useDualPathPreview();
+  const canEditProducts = useCanEdit("products");
+  const canEdit = canEditOverride ?? canEditProducts;
   const [viewMode, setSelectedViewMode] = useState<CatalogueViewMode>(controlledViewMode ?? "default");
   const [isPending, beginTransition] = useTransition();
   const listTrackingKey = products.map((product) => product.id).join(",");

@@ -8,7 +8,7 @@ import {
   shopMegaColumns,
   type SeedProduct,
 } from "@/features/catalogue/local-data";
-import { buildSpecLine, matchesCatalogueQuery } from "@/features/catalogue/search";
+import { buildSpecLine, matchesCatalogueQuery, searchIndexTerms, type SearchIndexEntry } from "@/features/catalogue/search";
 import { storefrontDeliveryBadge } from "@/features/delivery/zones";
 import {
   sellableQuantity,
@@ -279,4 +279,11 @@ export function listFeaturedProductCardsFromSeed(): ProductCardModel[] {
   );
   const byId = new Map(cards.map(({ card }) => [card.id, card]));
   return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+export function listSearchIndexFromSeed(): SearchIndexEntry[] {
+  return seedProducts.map((product) => {
+    const card = toCard(product);
+    return { slug: card.slug, name: card.name, sku: card.sku, specLine: card.specLine ?? "", terms: searchIndexTerms(productHaystacks(product)) };
+  });
 }

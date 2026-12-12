@@ -66,7 +66,7 @@ async function queryTrendingProductCounts(now: Date) {
 
 const loadTrendingProductCounts = unstable_cache(async function loadTrendingProductCounts() {
   return queryTrendingProductCounts(new Date());
-}, ["catalogue-trending-counts"], { revalidate: 60, tags: ["catalogue-trending"] });
+}, ["catalogue-trending-counts"], { revalidate: 3600, tags: ["catalogue-trending"] });
 
 export async function listTrendingProductIds(productIds: string[], now?: Date) {
   const ids = [...new Set(productIds.filter(Boolean))];

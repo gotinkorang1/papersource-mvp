@@ -30,7 +30,6 @@ export async function updateCartQuantityAction(formData: FormData) {
     captureServerException(error, { operation: "update_cart_quantity", dependency: "database" });
     redirect("/cart?warning=We could not update that item. Please try again.");
   }
-  revalidatePath("/", "layout");
   revalidatePath("/cart");
   revalidatePath("/checkout");
   redirect(`/cart?notice=${parsed.data.quantity === 0 ? "removed" : "updated"}`);
@@ -47,7 +46,6 @@ export async function removeCartLineAction(formData: FormData) {
     captureServerException(error, { operation: "remove_cart_line", dependency: "database" });
     redirect("/cart?warning=We could not remove that item. Please try again.");
   }
-  revalidatePath("/", "layout");
   revalidatePath("/cart");
   revalidatePath("/checkout");
   redirect("/cart?notice=removed");

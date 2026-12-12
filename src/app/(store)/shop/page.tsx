@@ -8,8 +8,6 @@ import { CataloguePagination } from "@/components/products/catalogue-pagination"
 import { breadcrumbJsonLd } from "@/features/catalogue";
 import { collectionItemPosition, collectionPageJsonLd, pageMetadata, absoluteUrl } from "@/lib/seo";
 import { TOP_GHANA_KEYWORDS } from "@/lib/seo-keywords";
-import { canAccessAdmin } from "@/lib/staff/rbac";
-import { readStaffActor } from "@/lib/staff/require";
 import type { CatalogueViewMode } from "@/components/products/catalogue-view-mode";
 
 type ShopSearchParams = { q?: string; category?: string; brand?: string; sort?: string; availability?: string; zone?: string; page?: string; view?: string };
@@ -55,8 +53,6 @@ export default async function ShopPage({ searchParams }: PageProps) {
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visibleProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const staff = await readStaffActor();
-  const canEdit = staff ? canAccessAdmin(staff.role, "products", "write") : false;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-16 lg:px-8">
@@ -78,7 +74,7 @@ export default async function ShopPage({ searchParams }: PageProps) {
         <CatalogueToolbar count={filteredProducts.length} query={query} category={category} brand={brand} sort={sort} availability={availability} zone={zone} view={viewMode ?? ""} categories={categories} brands={brands} />
       </div>
       <div className="mt-8">
-        <ProductGridList products={visibleProducts} canEdit={canEdit} viewMode={viewMode} />
+        <ProductGridList products={visibleProducts} viewMode={viewMode} />
         <CataloguePagination page={currentPage} totalPages={totalPages} totalItems={filteredProducts.length} pageSize={pageSize} query={{ q: query, category, brand, sort, availability, zone, ...(viewMode ? { view: viewMode } : {}) }} />
       </div>
     </main>
